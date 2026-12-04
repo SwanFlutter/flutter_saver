@@ -11,6 +11,10 @@ analyzer:
     - linux/**
     - before/**
     - .agents/**
+    # The example is its own package (FEAT-006 scope) and is analyzed with
+    # `flutter analyze` from example/; excluding it here keeps the root
+    # package's `dart analyze` scoped to this package's own files.
+    - example/**
 
 # Additional information about this file can be found at
 # https://dart.dev/guides/language/analysis-options

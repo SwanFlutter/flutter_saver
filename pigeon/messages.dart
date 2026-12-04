@@ -32,4 +32,9 @@ import 'package:pigeon/pigeon.dart';
 abstract class FlutterSaverPluginApi {
   /// Returns the system version of the host platform.
   String getPlatformVersion();
+
+  /// Saves [bytes] as [fileName] into the platform directory named [directory].
+  /// Returns the absolute path of the saved file.
+  @asyncCallback
+  String saveFile(Uint8List bytes, String fileName, String directory);
 }
