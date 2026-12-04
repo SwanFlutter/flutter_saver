@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_saver/flutter_saver_pigeon.dart';
+import 'package:flutter_saver/src/enums/save_directory.dart';
 import 'package:flutter_saver/src/messages.g.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -43,6 +44,46 @@ void main() {
       ),
     );
   });
+
+  test(
+    'PigeonFlutterSaver.saveFile returns SaveResult.ok with the path',
+    () async {
+      final api = FakeFlutterSaverPluginApi(
+        platformVersion: '42',
+        savePath: '/storage/emulated/0/Download/a.png',
+      );
+      final plugin = PigeonFlutterSaver(api: api);
+
+      final result = await plugin.saveFile(
+        bytes: Uint8List.fromList([1, 2, 3]),
+        fileName: 'a.png',
+        directory: SaveDirectory.downloads,
+      );
+
+      expect(result.success, true);
+      expect(result.filePath, '/storage/emulated/0/Download/a.png');
+      expect(result.error, isNull);
+      expect(api.lastFileName, 'a.png');
+      expect(api.lastBytes, Uint8List.fromList([1, 2, 3]));
+      expect(api.lastDirectory, isNotEmpty);
+    },
+  );
+
+  test('PigeonFlutterSaver.saveFile maps a PlatformException to '
+      'SaveResult.fail', () async {
+    final api = FakeFlutterSaverPluginApi(platformVersion: '42', error: 'boom');
+    final plugin = PigeonFlutterSaver(api: api);
+
+    final result = await plugin.saveFile(
+      bytes: Uint8List.fromList([1, 2, 3]),
+      fileName: 'a.png',
+      directory: SaveDirectory.downloads,
+    );
+
+    expect(result.success, false);
+    expect(result.filePath, isNull);
+    expect(result.error, 'INVALID_ARGS: boom');
+  });
 }
 
 /// Fake implementation of the Pigeon API that provides pre-set responses.
@@ -61,6 +102,11 @@ class FakeFlutterSaverPluginApi implements FlutterSaverPluginApi {
   /// When non-null, [saveFile] throws instead of returning [savePath].
   final String? error;
 
+  /// Arguments recorded from the last [saveFile] call.
+  Uint8List? lastBytes;
+  String? lastFileName;
+  String? lastDirectory;
+
   @override
   Future<String> getPlatformVersion() async {
     return platformVersion;
@@ -72,6 +118,9 @@ class FakeFlutterSaverPluginApi implements FlutterSaverPluginApi {
     String fileName,
     String directory,
   ) async {
+    lastBytes = bytes;
+    lastFileName = fileName;
+    lastDirectory = directory;
     if (error != null) {
       throw PlatformException(code: 'INVALID_ARGS', message: error);
     }

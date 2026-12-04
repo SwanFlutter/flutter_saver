@@ -1,6 +1,5 @@
 import 'dart:typed_data';
 
-import 'package:cross_file/cross_file.dart';
 import 'package:flutter_saver/flutter_saver_pigeon.dart';
 import 'package:flutter_saver/flutter_saver_platform_interface.dart';
 import 'package:flutter_saver/src/enums/save_directory.dart';
@@ -11,6 +10,11 @@ import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 class MockFlutterSaverPlatform
     with MockPlatformInterfaceMixin
     implements FlutterSaverPlatform {
+  // This mock implements the interface with exactly two members and no
+  // noSuchMethod fallback — the file compiling proves the merged interface
+  // declares only getPlatformVersion + saveFile (downloadFile/saveXFile are
+  // pure-Dart façade flows and were removed from the interface).
+
   @override
   Future<String?> getPlatformVersion() => Future.value('42');
 
@@ -22,31 +26,17 @@ class MockFlutterSaverPlatform
   }) async {
     return SaveResult.ok('/mock/path/$fileName');
   }
-
-  @override
-  Future<SaveResult> downloadFile({
-    required String link,
-    required String fileName,
-    required SaveDirectory directory,
-  }) async {
-    return SaveResult.ok('/mock/path/$fileName');
-  }
-
-  @override
-  Future<SaveResult> saveXFile({
-    required XFile file,
-    required String? fileName,
-    required SaveDirectory directory,
-  }) async {
-    return SaveResult.ok('/mock/path/${fileName ?? file.name}');
-  }
 }
 
 void main() {
   final initialPlatform = FlutterSaverPlatform.instance;
 
+  tearDown(() {
+    FlutterSaverPlatform.instance = initialPlatform;
+  });
+
   test('PigeonFlutterSaver is the default instance', () {
-    expect(initialPlatform, isInstanceOf<PigeonFlutterSaver>());
+    expect(initialPlatform, isA<PigeonFlutterSaver>());
   });
 
   test('getPlatformVersion via the platform interface', () async {
