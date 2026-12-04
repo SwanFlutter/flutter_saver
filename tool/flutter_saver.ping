@@ -1,0 +1,50 @@
+ dart = 3.8;
+ plugin = flutter_saver;
+
+ import "package:plugin_platform_interface/plugin_platform_interface.dart";
+
+ interface FlutterSaverPluginApi {
+   Future<String> getPlatformVersion();
+
+   Future<SaveResult> saveFile({
+     required List<int> bytes,
+     required String fileName,
+     required SaveDirectory directory,
+   });
+
+   Future<SaveResult> downloadFile({
+     required String link,
+     required String fileName,
+     required SaveDirectory directory,
+   });
+
+   Future<SaveResult> saveXFile({
+     required XFile file,
+     required String? fileName,
+     required SaveDirectory directory,
+   });
+ }
+
+ enum SaveDirectory {
+   downloads,
+   pictures,
+   movies,
+   dim,
+   documents,
+   music,
+   podcasts,
+   ringtones,
+   alarms,
+   notifications,
+   screenshots,
+   audiobooks,
+ }
+
+ class SaveResult {
+   final bool success;
+   final String? filePath;
+   final String? error;
+
+   SaveResult.ok(this.filePath) : success = true, error = null;
+   SaveResult.fail(this.error) : success = false, filePath = null;
+ }
