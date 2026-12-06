@@ -77,6 +77,22 @@ class FlutterSaver {
   /// Returns a [SaveResult] with [SaveResult.success] = `true` and
   /// [SaveResult.filePath] set on success; or [SaveResult.error] on failure.
   /// On Web, [SaveResult.filePath] is always `null` (browser handles saving).
+  ///
+  /// **Example:**
+  ///
+  /// ```dart
+  /// final bytes = Uint8List.fromList([0x89, 0x50, 0x4E, 0x47]);
+  /// final result = await FlutterSaver.saveFile(
+  ///   bytes: bytes,
+  ///   fileName: 'my_photo.jpg',
+  ///   directory: SaveDirectory.pictures,
+  /// );
+  /// if (result.success) {
+  ///   print('Saved to: ${result.filePath}');
+  /// } else {
+  ///   print('Error: ${result.error}');
+  /// }
+  /// ```
   static Future<SaveResult> saveFile({
     required Uint8List bytes,
     String? fileName,
@@ -100,6 +116,21 @@ class FlutterSaver {
   /// - [directory]: Target directory (default: [SaveDirectory.downloads]).
   ///
   /// Returns a [SaveResult] with the outcome of the operation.
+  ///
+  /// **Example:**
+  ///
+  /// ```dart
+  /// final XFile? photo = await ImagePicker().pickImage(
+  ///   source: ImageSource.camera,
+  /// );
+  /// if (photo != null) {
+  ///   final result = await FlutterSaver.saveXFile(
+  ///     photo,
+  ///     directory: SaveDirectory.pictures,
+  ///   );
+  ///   print(result.success ? 'Saved: ${result.filePath}' : result.error);
+  /// }
+  /// ```
   static Future<SaveResult> saveXFile(
     XFile file, {
     String? fileName,
@@ -131,6 +162,16 @@ class FlutterSaver {
   ///                 extension.
   /// - [directory] : Target directory (default: [SaveDirectory.downloads]).
   /// - [encoding]  : Character encoding (default: UTF-8).
+  ///
+  /// **Example:**
+  ///
+  /// ```dart
+  /// await FlutterSaver.saveText(
+  ///   'Hello, world!',
+  ///   fileName: 'notes.txt',
+  ///   directory: SaveDirectory.documents,
+  /// );
+  /// ```
   static Future<SaveResult> saveText(
     String text, {
     String? fileName,
@@ -152,6 +193,15 @@ class FlutterSaver {
   /// - [directory] : Target directory (default: [SaveDirectory.downloads]).
   /// - [bundle]    : Optional asset bundle override (default: `rootBundle`);
   ///                 mainly useful in tests.
+  ///
+  /// **Example:**
+  ///
+  /// ```dart
+  /// await FlutterSaver.saveAsset(
+  ///   'assets/logo.png',
+  ///   directory: SaveDirectory.pictures,
+  /// );
+  /// ```
   static Future<SaveResult> saveAsset(
     String assetKey, {
     String? fileName,
@@ -182,6 +232,13 @@ class FlutterSaver {
   /// `iOS 17.2`, `Windows 10+`, or the browser user agent on Web).
   ///
   /// Returns `null` when the platform implementation does not provide one.
+  ///
+  /// **Example:**
+  ///
+  /// ```dart
+  /// final String? version = await FlutterSaver.getPlatformVersion();
+  /// print(version); // e.g. "Android 14", "iOS 17.2", "Windows 10+"
+  /// ```
   static Future<String?> getPlatformVersion() =>
       FlutterSaverPlatform.instance.getPlatformVersion();
 
@@ -206,6 +263,22 @@ class FlutterSaver {
   /// proxies in `FlutterSaver.webCorsProxies` so a real download still
   /// happens; only when every proxy fails does the link open in a new tab
   /// (where the user can save it manually with Ctrl+S / ⌘S).
+  ///
+  /// **Example:**
+  ///
+  /// ```dart
+  /// final result = await FlutterSaver.downloadFile(
+  ///   link: 'https://example.com/document.pdf',
+  ///   fileName: 'document.pdf',
+  ///   directory: SaveDirectory.documents,
+  ///   onProgress: (received, total) {
+  ///     print('$received / $total bytes');
+  ///   },
+  /// );
+  /// if (result.success) {
+  ///   print('Downloaded to: ${result.filePath}');
+  /// }
+  /// ```
   static Future<SaveResult> downloadFile({
     required String link,
     String? fileName,
