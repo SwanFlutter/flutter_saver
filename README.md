@@ -1,5 +1,14 @@
 # flutter_saver
 
+[![flutter_saver](https://img.shields.io/pub/v/flutter_saver.svg)](https://pub.dev/packages/flutter_saver)
+[![pub points](https://img.shields.io/pub/points/flutter_saver?color=2E8B57&label=pub%20points)](https://pub.dev/packages/flutter_saver/score)
+[![likes](https://img.shields.io/pub/likes/flutter_saver)](https://pub.dev/packages/flutter_saver/score)
+[![Platform](https://img.shields.io/badge/Platform-Android%20%7C%20iOS%20%7C%20macOS%20%7C%20Windows%20%7C%20Linux-blue.svg)](https://github.com/SwanFlutter/flutter_saver)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![Flutter](https://img.shields.io/badge/Flutter-3.3%2B-02569B.svg?logo=flutter)](https://flutter.dev)
+[![GitHub issues](https://img.shields.io/github/issues/SwanFlutter/flutter_saver)](https://github.com/SwanFlutter/flutter_saver/issues)
+[![GitHub forks](https://img.shields.io/github/forks/SwanFlutter/flutter_saver)](https://github.com/SwanFlutter/flutter_saver/network/members)
+
 A cross-platform Flutter plugin for saving any file type — images, videos, PDFs,
 audio, zip archives, and more — to device storage, and for downloading files from
 a network URL.

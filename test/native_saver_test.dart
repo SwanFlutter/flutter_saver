@@ -9,8 +9,7 @@ void main() {
     test('covers every SaveDirectory value with a non-empty key', () {
       for (final directory in SaveDirectory.values) {
         final key = NativeSaver.androidKeys[directory];
-        expect(key, isNotNull,
-            reason: 'androidKeys is missing $directory');
+        expect(key, isNotNull, reason: 'androidKeys is missing $directory');
         expect(key, isNotEmpty);
       }
     });
@@ -43,8 +42,11 @@ void main() {
   group('macosKeys', () {
     test('mapped entries are non-empty', () {
       for (final entry in NativeSaver.macosKeys.entries) {
-        expect(entry.value, isNotEmpty,
-            reason: 'macosKeys[${entry.key}] is empty');
+        expect(
+          entry.value,
+          isNotEmpty,
+          reason: 'macosKeys[${entry.key}] is empty',
+        );
       }
     });
 
@@ -56,10 +58,7 @@ void main() {
       expect(NativeSaver.macosKeys.containsKey(SaveDirectory.music), true);
       expect(NativeSaver.macosKeys[SaveDirectory.dim], 'pictures');
       // Everything else is handled by keyFor's ?? 'downloads' default.
-      expect(
-        NativeSaver.macosKeys.containsKey(SaveDirectory.podcasts),
-        false,
-      );
+      expect(NativeSaver.macosKeys.containsKey(SaveDirectory.podcasts), false);
       expect(
         NativeSaver.macosKeys.containsKey(SaveDirectory.audiobooks),
         false,

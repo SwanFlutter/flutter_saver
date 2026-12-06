@@ -13,70 +13,66 @@ abstract final class NativeSaver {
   /// Android `Environment.DIRECTORY_*` keys, from the legacy
   /// `android_channel.dart` (podcasts/audiobooks → MUSIC and
   /// screenshots → PICTURES are fallbacks documented in the README).
-  static const Map<SaveDirectory, String> androidKeys =
-      <SaveDirectory, String>{
-        SaveDirectory.downloads: 'DOWNLOADS',
-        SaveDirectory.pictures: 'PICTURES',
-        SaveDirectory.movies: 'MOVIES',
-        SaveDirectory.dim: 'DCIM',
-        SaveDirectory.documents: 'DOCUMENTS',
-        SaveDirectory.music: 'MUSIC',
-        SaveDirectory.ringtones: 'RINGTONES',
-        SaveDirectory.alarms: 'ALARMS',
-        SaveDirectory.notifications: 'NOTIFICATIONS',
-        SaveDirectory.podcasts: 'MUSIC',
-        SaveDirectory.audiobooks: 'MUSIC',
-        SaveDirectory.screenshots: 'PICTURES',
-      };
+  static const Map<SaveDirectory, String> androidKeys = <SaveDirectory, String>{
+    SaveDirectory.downloads: 'DOWNLOADS',
+    SaveDirectory.pictures: 'PICTURES',
+    SaveDirectory.movies: 'MOVIES',
+    SaveDirectory.dim: 'DCIM',
+    SaveDirectory.documents: 'DOCUMENTS',
+    SaveDirectory.music: 'MUSIC',
+    SaveDirectory.ringtones: 'RINGTONES',
+    SaveDirectory.alarms: 'ALARMS',
+    SaveDirectory.notifications: 'NOTIFICATIONS',
+    SaveDirectory.podcasts: 'MUSIC',
+    SaveDirectory.audiobooks: 'MUSIC',
+    SaveDirectory.screenshots: 'PICTURES',
+  };
 
   /// iOS sandbox sub-folder keys, copied verbatim from the legacy
   /// `ios_channel.dart` (all 12 lowercase keys).
-  static const Map<SaveDirectory, String> appleKeys =
-      <SaveDirectory, String>{
-        SaveDirectory.downloads: 'downloads',
-        SaveDirectory.pictures: 'pictures',
-        SaveDirectory.movies: 'movies',
-        SaveDirectory.dim: 'dcim',
-        SaveDirectory.documents: 'documents',
-        SaveDirectory.music: 'music',
-        SaveDirectory.podcasts: 'podcasts',
-        SaveDirectory.ringtones: 'ringtones',
-        SaveDirectory.alarms: 'alarms',
-        SaveDirectory.notifications: 'notifications',
-        SaveDirectory.screenshots: 'screenshots',
-        SaveDirectory.audiobooks: 'audiobooks',
-      };
+  static const Map<SaveDirectory, String> appleKeys = <SaveDirectory, String>{
+    SaveDirectory.downloads: 'downloads',
+    SaveDirectory.pictures: 'pictures',
+    SaveDirectory.movies: 'movies',
+    SaveDirectory.dim: 'dcim',
+    SaveDirectory.documents: 'documents',
+    SaveDirectory.music: 'music',
+    SaveDirectory.podcasts: 'podcasts',
+    SaveDirectory.ringtones: 'ringtones',
+    SaveDirectory.alarms: 'alarms',
+    SaveDirectory.notifications: 'notifications',
+    SaveDirectory.screenshots: 'screenshots',
+    SaveDirectory.audiobooks: 'audiobooks',
+  };
 
   /// macOS `SearchPathDirectory` keys — only real system folders; every
   /// other value falls back to `downloads` (see [keyFor]).
-  static const Map<SaveDirectory, String> macosKeys =
-      <SaveDirectory, String>{
-        SaveDirectory.downloads: 'downloads',
-        SaveDirectory.pictures: 'pictures',
-        SaveDirectory.movies: 'movies',
-        SaveDirectory.dim: 'pictures',
-        SaveDirectory.documents: 'documents',
-        SaveDirectory.music: 'music',
-      };
+  static const Map<SaveDirectory, String> macosKeys = <SaveDirectory, String>{
+    SaveDirectory.downloads: 'downloads',
+    SaveDirectory.pictures: 'pictures',
+    SaveDirectory.movies: 'movies',
+    SaveDirectory.dim: 'pictures',
+    SaveDirectory.documents: 'documents',
+    SaveDirectory.music: 'music',
+  };
 
   /// XDG user-dir keys for Linux, from the legacy `linux_saver.dart`
   /// (dim/alarms/notifications → downloads, podcasts/ringtones/
   /// audiobooks → music, screenshots → pictures).
-  static const Map<SaveDirectory, String> linuxKeys =
-      <SaveDirectory, String>{
-        SaveDirectory.downloads: 'downloads',
-        SaveDirectory.pictures: 'pictures',
-        SaveDirectory.movies: 'movies',
-        SaveDirectory.dim: 'downloads',
-        SaveDirectory.documents: 'documents',
-        SaveDirectory.music: 'music',
-        SaveDirectory.podcasts: 'music',
-        SaveDirectory.ringtones: 'music',
-        SaveDirectory.audiobooks: 'music',
-        SaveDirectory.alarms: 'downloads',
-        SaveDirectory.notifications: 'downloads',
-        SaveDirectory.screenshots: 'pictures',
-      };
+  static const Map<SaveDirectory, String> linuxKeys = <SaveDirectory, String>{
+    SaveDirectory.downloads: 'downloads',
+    SaveDirectory.pictures: 'pictures',
+    SaveDirectory.movies: 'movies',
+    SaveDirectory.dim: 'downloads',
+    SaveDirectory.documents: 'documents',
+    SaveDirectory.music: 'music',
+    SaveDirectory.podcasts: 'music',
+    SaveDirectory.ringtones: 'music',
+    SaveDirectory.audiobooks: 'music',
+    SaveDirectory.alarms: 'downloads',
+    SaveDirectory.notifications: 'downloads',
+    SaveDirectory.screenshots: 'pictures',
+  };
 
   /// Resolves the native directory key for [directory] on the current
   /// (native) platform.

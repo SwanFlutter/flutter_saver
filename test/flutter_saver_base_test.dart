@@ -220,21 +220,29 @@ void main() {
       final file = XFile.fileSystem(
         path: (await _tempFile('cam.jpg', [1, 2, 3])).path,
       );
-      expect(
-        await FlutterSaver.resolveXFileNameForTest(file, null),
-        'cam.jpg',
-      );
+      expect(await FlutterSaver.resolveXFileNameForTest(file, null), 'cam.jpg');
     });
 
-    test('resolveXFileNameForTest sniffs the ext from the file bytes', () async {
-      final file = XFile.fileSystem(
-        path: (await _tempFile('blob', [0xFF, 0xD8, 0xFF, 0xE0, 1, 2, 3])).path,
-      );
-      expect(
-        await FlutterSaver.resolveXFileNameForTest(file, null),
-        matches(RegExp(r'^file_[a-z0-9]{10}\.jpg$')),
-      );
-    });
+    test(
+      'resolveXFileNameForTest sniffs the ext from the file bytes',
+      () async {
+        final file = XFile.fileSystem(
+          path: (await _tempFile('blob', [
+            0xFF,
+            0xD8,
+            0xFF,
+            0xE0,
+            1,
+            2,
+            3,
+          ])).path,
+        );
+        expect(
+          await FlutterSaver.resolveXFileNameForTest(file, null),
+          matches(RegExp(r'^file_[a-z0-9]{10}\.jpg$')),
+        );
+      },
+    );
 
     test('resolveNameForTest keeps only the last path segment', () {
       expect(FlutterSaver.resolveNameForTest('../etc/passwd', null), 'passwd');
@@ -344,13 +352,10 @@ void main() {
     });
 
     test('streams chunks and reports download progress', () async {
-      FlutterSaver.httpClient = _ChunkedClient(
-        [
-          Uint8List.fromList([1, 2]),
-          Uint8List.fromList([3, 4]),
-        ],
-        total: 4,
-      );
+      FlutterSaver.httpClient = _ChunkedClient([
+        Uint8List.fromList([1, 2]),
+        Uint8List.fromList([3, 4]),
+      ], total: 4);
       final progress = <List<int>>[];
 
       final result = await FlutterSaver.downloadFile(

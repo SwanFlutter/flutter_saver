@@ -286,7 +286,10 @@ class FlutterSaver {
     void Function(int received, int total)? onProgress,
   }) async {
     if (kIsWeb) {
-      final resolvedName = _resolveName(fileName ?? _buildNameFromUrl(link, ''), null);
+      final resolvedName = _resolveName(
+        fileName ?? _buildNameFromUrl(link, ''),
+        null,
+      );
       return WebSaver.downloadFile(
         link: link,
         fileName: resolvedName,
@@ -321,8 +324,10 @@ class FlutterSaver {
       final contentType =
           response.headers['content-type']?.split(';').first.trim() ?? '';
 
-      final resolvedName =
-          _resolveName(fileName ?? _buildNameFromUrl(link, contentType), null);
+      final resolvedName = _resolveName(
+        fileName ?? _buildNameFromUrl(link, contentType),
+        null,
+      );
 
       return await _dispatch(
         bytes: builder.takeBytes(),
@@ -401,7 +406,9 @@ class FlutterSaver {
 
     // No usable name — sniff the leading bytes so extension-less blobs still
     // get a sensible extension.
-    final header = bytes.length > 16 ? Uint8List.sublistView(bytes, 0, 16) : bytes;
+    final header = bytes.length > 16
+        ? Uint8List.sublistView(bytes, 0, 16)
+        : bytes;
     final mime = lookupMimeType('', headerBytes: header);
     final ext = mime == null ? '' : extensionForMimeType(mime);
     return ext.isNotEmpty
@@ -443,8 +450,10 @@ class FlutterSaver {
 
   /// @visibleForTesting wrapper for [_resolveXFileName].
   @visibleForTesting
-  static Future<String> resolveXFileNameForTest(XFile file, String? requested) async =>
-      _resolveXFileName(file, requested, await file.readAsBytes());
+  static Future<String> resolveXFileNameForTest(
+    XFile file,
+    String? requested,
+  ) async => _resolveXFileName(file, requested, await file.readAsBytes());
 
   /// @visibleForTesting wrapper for [_buildNameFromUrl].
   @visibleForTesting
