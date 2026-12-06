@@ -23,6 +23,7 @@ One API, every platform. No per-platform branching in your code.
 
 ## Installation
 
+
 ```yaml
 dependencies:
   flutter_saver: ^2.5.0
