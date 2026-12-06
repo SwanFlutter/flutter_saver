@@ -1,6 +1,7 @@
+import 'package:cross_file/cross_file.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_saver/flutter_saver.dart';
-import 'package:image_picker/image_picker.dart';
+import 'package:image_picker_master/image_picker_master.dart';
 import 'package:material_ui/material_ui.dart';
 
 Future<void> main() async {
@@ -55,22 +56,52 @@ class _HomePageState extends State<HomePage> {
     _showResult('saveFile', result);
   }
 
+  // ── Save text ────────────────────────────────────────────────────────────
+
+  Future<void> _saveTextFile() async {
+    final result = await FlutterSaver.saveText(
+      'Hello from flutter_saver at ${DateTime.now()}',
+      fileName: 'flutter_saver_note.txt',
+    );
+
+    _showResult('saveText', result);
+  }
+
+  // ── Save a bundled asset ─────────────────────────────────────────────────
+
+  Future<void> _saveAsset() async {
+    final result = await FlutterSaver.saveAsset(
+      'assets/sample.txt',
+      directory: SaveDirectory.downloads,
+    );
+
+    _showResult('saveAsset', result);
+  }
+
+  // ── Platform version ─────────────────────────────────────────────────────
+
+  Future<void> _showPlatformVersion() async {
+    final version = await FlutterSaver.getPlatformVersion();
+    setState(() => _log = 'Platform version: ${version ?? "(unknown)"}');
+  }
+
   // ── Take a photo with the camera and save it (XFile) ──────────────────────
 
   Future<void> _saveCameraPhoto() async {
     try {
-      final picked = await ImagePicker().pickImage(
-        source: ImageSource.camera,
-        maxWidth: 1600,
-        imageQuality: 90,
+      final photo = await ImagePickerMaster.instance.capturePhoto(
+        allowCompression: true,
+        compressionQuality: 90,
+        withData: true,
       );
-      if (picked == null) return; // user cancelled the camera.
+      if (photo == null) return; // user cancelled the camera.
 
-      final bytes = await picked.readAsBytes();
-      setState(() => _photoBytes = bytes);
+      if (photo.bytes != null) {
+        setState(() => _photoBytes = photo.bytes);
+      }
 
       final result = await FlutterSaver.saveXFile(
-        picked,
+        XFile.fileSystem(path: photo.path),
         directory: SaveDirectory.pictures,
       );
 
@@ -89,6 +120,7 @@ class _HomePageState extends State<HomePage> {
       link: url,
       fileName: '3123pacn7.jpg',
       directory: SaveDirectory.downloads,
+      onProgress: _onDownloadProgress,
     );
 
     _showResult('downloadFile', result);
@@ -105,12 +137,19 @@ class _HomePageState extends State<HomePage> {
       link: url,
       fileName: 'picsum_test.jpg',
       directory: SaveDirectory.downloads,
+      onProgress: _onDownloadProgress,
     );
 
     _showResult('downloadFile (CORS host)', result);
   }
 
   // ── Helpers ───────────────────────────────────────────────────────────────
+
+  void _onDownloadProgress(int received, int total) {
+    if (!mounted) return;
+    final totalLabel = total > 0 ? '$total' : '?';
+    setState(() => _log = 'Downloading… $received / $totalLabel bytes');
+  }
 
   void _showResult(String method, SaveResult result) {
     setState(() {
@@ -136,6 +175,21 @@ class _HomePageState extends State<HomePage> {
               ElevatedButton(
                 onPressed: _saveLocalFile,
                 child: const Text('Save local bytes → Downloads'),
+              ),
+              const SizedBox(height: 12),
+              ElevatedButton(
+                onPressed: _saveTextFile,
+                child: const Text('Save text file → Downloads'),
+              ),
+              const SizedBox(height: 12),
+              ElevatedButton(
+                onPressed: _saveAsset,
+                child: const Text('Save bundled asset → Downloads'),
+              ),
+              const SizedBox(height: 12),
+              ElevatedButton(
+                onPressed: _showPlatformVersion,
+                child: const Text('Show platform version'),
               ),
               const SizedBox(height: 12),
               ElevatedButton.icon(

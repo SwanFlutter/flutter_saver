@@ -65,6 +65,7 @@ class WebSaver {
     required String fileName,
     required SaveDirectory directory,
     List<String>? corsProxies,
+    void Function(int received, int total)? onProgress,
   }) async {
     try {
       // data: URLs never touch the network.
@@ -92,6 +93,7 @@ class WebSaver {
           response: response,
           requested: fileName,
           url: link,
+          onProgress: onProgress,
         );
         if (saved) return const SaveResult.ok(null);
       }
@@ -110,6 +112,7 @@ class WebSaver {
             response: proxiedResponse,
             requested: fileName,
             url: link,
+            onProgress: onProgress,
           );
           if (saved) return const SaveResult.ok(null);
         } catch (_) {
@@ -151,6 +154,7 @@ class WebSaver {
     required web.Response response,
     required String? requested,
     required String url,
+    void Function(int received, int total)? onProgress,
   }) async {
     final blob = await response.blob().toDart;
     if (blob.size == 0) return false;
@@ -160,6 +164,7 @@ class WebSaver {
       url: url,
     );
     _downloadBlob(_withType(blob, response), name);
+    onProgress?.call(blob.size, blob.size);
     return true;
   }
 

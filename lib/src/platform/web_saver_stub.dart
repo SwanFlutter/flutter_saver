@@ -20,6 +20,7 @@ class WebSaver {
     required String fileName,
     required SaveDirectory directory,
     List<String>? corsProxies,
+    void Function(int received, int total)? onProgress,
   }) async {
     return SaveResult.fail('WebSaver is not supported on this platform.');
   }

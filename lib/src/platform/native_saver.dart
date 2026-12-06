@@ -89,7 +89,7 @@ abstract final class NativeSaver {
       assert(() {
         // ignore: avoid_print
         print(
-          '[flutter_saver] Windows: SaveDirectory.$directory is not natively '
+          '[flutter_saver] Windows: $directory is not natively '
           'supported — falling back to Downloads.',
         );
         return true;

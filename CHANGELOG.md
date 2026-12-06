@@ -1,4 +1,27 @@
-2.4.0
+## 2.5.0
+
+### Added
+* `FlutterSaver.saveText(text, ...)` — saves a string as a text file
+  (configurable encoding, default UTF-8).
+* `FlutterSaver.saveAsset(assetKey, ...)` — saves a bundled Flutter asset.
+* `FlutterSaver.getPlatformVersion()` — host platform version string.
+* `downloadFile(..., onProgress:)` — progress callback; native downloads are
+  now streamed instead of buffered, so large files use less memory.
+* `SaveResult.isSuccess` / `SaveResult.isFailure` and value equality
+  (`==` / `hashCode`).
+* iOS, macOS and Linux: implemented the native `saveFile` host method
+  (previously only `getPlatformVersion` was implemented, so saving did not
+  work on those platforms).
+
+### Fixed
+* File names are sanitized before saving: path separators, characters that
+  are illegal on some platform, reserved Windows device names and overly
+  long names can no longer make the save fail or escape the target folder.
+* Windows debug warning no longer prints `SaveDirectory.SaveDirectory.x`.
+
+---
+
+## 2.4.0
 
 Fix pub point
 

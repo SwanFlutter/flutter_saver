@@ -21,6 +21,23 @@ class SaveResult {
   /// Convenience constructor for a failed result.
   const SaveResult.fail(this.error) : success = false, filePath = null;
 
+  /// Whether the operation succeeded.
+  bool get isSuccess => success;
+
+  /// Whether the operation failed.
+  bool get isFailure => !success;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SaveResult &&
+          other.success == success &&
+          other.filePath == filePath &&
+          other.error == error;
+
+  @override
+  int get hashCode => Object.hash(success, filePath, error);
+
   @override
   String toString() =>
       'SaveResult(success: $success, filePath: $filePath, error: $error)';

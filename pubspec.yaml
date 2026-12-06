@@ -19,15 +19,21 @@ dependencies:
   # Path utilities (file name / extension handling)
   path: ^1.9.1
   # XFile support (camera/gallery picks from image_picker, etc.)
-  # Pinned to the 0.3.x line: the public API (XFile(path)/fromData/name/
-  # mimeType) is the legacy surface; 0.4.0 is a breaking redesign.
-  cross_file: ^0.3.5
+  # On the 0.4.x line: XFile is abstract (XFile.fileSystem / scopedStorage),
+  # name() is async and there is no mimeType — extensions for extension-less
+  # blobs are sniffed from the file bytes (see FlutterSaver._resolveXFileName).
+  cross_file: ^0.4.0
+  # Magic-byte MIME sniffing used by saveXFile's extension fallback.
+  mime: ^2.1.0
+  
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0
   pigeon: ^30.0.4
+  # Test fake for CrossFilePlatform (dart:io-backed XFile in unit tests).
+  cross_file_platform_interface: ^1.0.0
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec

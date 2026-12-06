@@ -6,22 +6,21 @@
 // tree, read text, and verify that the values of widget properties are correct.
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart';
 
 import 'package:flutter_saver_example/main.dart';
 
 void main() {
-  testWidgets('Verify Platform version', (WidgetTester tester) async {
+  testWidgets('renders the flutter_saver example home', (
+    WidgetTester tester,
+  ) async {
     // Build our app and trigger a frame.
     await tester.pumpWidget(const MyApp());
 
-    // Verify that platform version is retrieved.
-    expect(
-      find.byWidgetPredicate(
-        (Widget widget) =>
-            widget is Text && widget.data!.startsWith('Running on:'),
-      ),
-      findsOneWidget,
-    );
+    // The home page shows the demo buttons.
+    expect(find.text('flutter_saver example'), findsOneWidget);
+    expect(find.text('Save local bytes → Downloads'), findsOneWidget);
+    expect(find.text('Save text file → Downloads'), findsOneWidget);
+    expect(find.text('Save bundled asset → Downloads'), findsOneWidget);
+    expect(find.text('Show platform version'), findsOneWidget);
   });
 }

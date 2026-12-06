@@ -2,6 +2,8 @@
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
 
+#include <cstring>
+
 #include "include/flutter_saver/flutter_saver_plugin.h"
 #include "flutter_saver_plugin_private.h"
 
@@ -20,6 +22,24 @@ TEST(FlutterSaverPlugin, GetPlatformVersion) {
   ASSERT_NE(result, nullptr);
   // The full string varies, so just validate that it has the right format.
   EXPECT_THAT(result, testing::StartsWith("Linux "));
+}
+
+TEST(FlutterSaverPlugin, ResolveDirectoryReturnsAbsolutePath) {
+  const gchar* keys[] = {"downloads", "pictures", "movies", "documents",
+                         "music",     "dcim",     "unknown"};
+  for (const gchar* key : keys) {
+    g_autofree gchar* path = flutter_saver_plugin_resolve_directory(key);
+    ASSERT_NE(path, nullptr) << "key: " << key;
+    EXPECT_GT(strlen(path), 0u) << "key: " << key;
+    // XDG paths are absolute.
+    EXPECT_EQ(path[0], '/') << "key: " << key;
+  }
+}
+
+TEST(FlutterSaverPlugin, ResolveDirectoryHandlesNull) {
+  g_autofree gchar* path = flutter_saver_plugin_resolve_directory(nullptr);
+  ASSERT_NE(path, nullptr);
+  EXPECT_GT(strlen(path), 0u);
 }
 
 }  // namespace test

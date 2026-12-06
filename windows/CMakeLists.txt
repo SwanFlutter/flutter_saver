@@ -70,9 +70,14 @@ enable_testing()
 
 # Add the Google Test dependency.
 include(FetchContent)
+
+# Ensure CMake policy floor is at least 3.10 to prevent deprecation warnings
+# from legacy subprojects.
+set(CMAKE_POLICY_VERSION_MINIMUM 3.10)
+
 FetchContent_Declare(
   googletest
-  URL https://github.com/google/googletest/archive/release-1.11.0.zip
+  URL https://github.com/google/googletest/archive/release-1.12.1.zip
 )
 # Prevent overriding the parent project's compiler/linker settings
 set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)

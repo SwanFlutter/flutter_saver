@@ -25,7 +25,7 @@ One API, every platform. No per-platform branching in your code.
 
 ```yaml
 dependencies:
-  flutter_saver: ^2.4.0
+  flutter_saver: ^2.5.0
 ```
 
 ---
@@ -190,6 +190,29 @@ if (photo != null) {
 The file name is taken from the `XFile` (name/path, or inferred from its
 MIME type) unless you pass `fileName` explicitly.
 
+### Save text or a bundled asset
+
+```dart
+// Text (UTF-8 by default; pass `encoding:` for anything else).
+await FlutterSaver.saveText(
+  'hello world',
+  fileName: 'notes.txt',            // optional — random .txt name if omitted
+);
+
+// A Flutter asset declared in pubspec.yaml.
+await FlutterSaver.saveAsset(
+  'assets/logo.png',
+  directory: SaveDirectory.pictures, // optional
+);
+```
+
+### Host platform version
+
+```dart
+final String? version = await FlutterSaver.getPlatformVersion();
+// e.g. "Android 14", "iOS 17.2", "Windows 10+", or the browser user agent
+```
+
 ### Download a file from the network
 
 ```dart
@@ -197,12 +220,34 @@ final SaveResult result = await FlutterSaver.downloadFile(
   link: 'https://example.com/document.pdf',
   fileName: 'document.pdf',            // optional — inferred from URL / Content-Type
   directory: SaveDirectory.documents,  // optional — defaults to downloads
+  onProgress: (received, total) {       // optional
+    // total is -1 when the server sends no Content-Length.
+    print('$received / $total bytes');
+  },
 );
 
 if (result.success) {
   print('Downloaded to: ${result.filePath}');
 }
 ```
+
+Downloads are streamed on native platforms, so large files are not buffered
+twice in memory. On Web `onProgress` is called once when the download
+completes.
+
+### File names are sanitized
+
+Every `fileName` (explicit or inferred from an `XFile`/URL) goes through
+`sanitizeFileName` before it reaches the platform code:
+
+- only the last path segment is kept (`../a/b.txt` → `b.txt`),
+- characters that are illegal on Windows/macOS/Linux (`< > : " | ? *`) become
+  `_`,
+- reserved Windows device names (`CON`, `NUL`, `COM1`, …) are prefixed with
+  `_`,
+- overly long names are truncated while keeping the extension.
+
+If nothing usable is left, a random name is generated instead.
 
 ---
 
@@ -234,6 +279,13 @@ class SaveResult {
   final bool success;
   final String? filePath;  // null on Web
   final String? error;     // non-null when success == false
+
+  bool get isSuccess;      // == success
+  bool get isFailure;      // == !success
+
+  // Value equality: two results with the same fields are ==.
+  const SaveResult.ok(filePath);
+  const SaveResult.fail(error);
 }
 ```
 

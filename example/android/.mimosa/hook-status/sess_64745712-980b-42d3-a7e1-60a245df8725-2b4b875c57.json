@@ -1,0 +1,14 @@
+{
+  "schemaVersion": "mimosa-hook-status/v1",
+  "recordedAt": "2026-12-05T17:29:15.639Z",
+  "sessionId": "sess_64745712-980b-42d3-a7e1-60a245df8725",
+  "event": "PostToolUse",
+  "toolName": "Edit",
+  "file": "H:\\Android\\Package\\flutter_saver\\example\\test\\widget_test.dart",
+  "outcome": "clear",
+  "coverage": "complete",
+  "findingCount": 0,
+  "durationMs": 15,
+  "hostState": "hook_complete",
+  "reportHint": ".mimosa/reports/"
+}

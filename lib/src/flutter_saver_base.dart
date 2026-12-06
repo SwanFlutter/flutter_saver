@@ -1,7 +1,12 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:cross_file/cross_file.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_saver/flutter_saver_platform_interface.dart';
 import 'package:http/http.dart' as http;
+import 'package:mime/mime.dart';
 import 'package:path/path.dart' as p;
 
 import 'enums/save_directory.dart';
@@ -25,6 +30,9 @@ import 'utils/mime_type_map.dart';
 /// 3. The imports point at the merged platform interface instead of the six
 ///    channel files.
 /// 4. `@visibleForTesting` wrappers expose the private name helpers.
+/// 5. `saveXFile` targets the cross_file 0.4.x API: `name()` is awaited, and
+///    since `XFile` no longer carries `mimeType`, the extension fallback for
+///    extension-less blobs sniffs the file's leading bytes via `package:mime`.
 /// Everything else ports verbatim from before/lib/src/flutter_saver_base.dart.
 class FlutterSaver {
   FlutterSaver._();
@@ -62,6 +70,8 @@ class FlutterSaver {
   /// - [bytes]      : Raw file content.
   /// - [fileName]   : Optional. If omitted a random name is generated.
   ///                  Should include the extension (e.g. `photo.jpg`).
+  ///                  Path separators and characters that are illegal on any
+  ///                  supported platform are sanitized automatically.
   /// - [directory]  : Target directory (default: [SaveDirectory.downloads]).
   ///
   /// Returns a [SaveResult] with [SaveResult.success] = `true` and
@@ -84,8 +94,9 @@ class FlutterSaver {
   /// `file.readAsBytes()` and handed to [saveFile].
   ///
   /// - [file]     : The picked/captured file (e.g. from `ImagePicker`).
-  /// - [fileName] : Optional. Inferred from the XFile name/path/MIME type
-  ///                when omitted.
+  /// - [fileName] : Optional. Inferred from the XFile name/URI basename, or
+  ///                from the file's leading bytes when those carry no
+  ///                extension (cross_file 0.4.x has no MIME metadata).
   /// - [directory]: Target directory (default: [SaveDirectory.downloads]).
   ///
   /// Returns a [SaveResult] with the outcome of the operation.
@@ -99,7 +110,7 @@ class FlutterSaver {
       if (bytes.isEmpty) {
         return SaveResult.fail('saveXFile: the file is empty.');
       }
-      final name = _resolveXFileName(file, fileName);
+      final name = await _resolveXFileName(file, fileName, bytes);
       return await _dispatch(
         bytes: bytes,
         fileName: name,
@@ -111,12 +122,80 @@ class FlutterSaver {
     }
   }
 
+  /// Saves [text] as a text file to device storage.
+  ///
+  /// Convenience wrapper around [saveFile] that encodes the string.
+  ///
+  /// - [text]      : The content to write.
+  /// - [fileName]  : Optional. Defaults to a random name with a `.txt`
+  ///                 extension.
+  /// - [directory] : Target directory (default: [SaveDirectory.downloads]).
+  /// - [encoding]  : Character encoding (default: UTF-8).
+  static Future<SaveResult> saveText(
+    String text, {
+    String? fileName,
+    SaveDirectory directory = SaveDirectory.downloads,
+    Encoding encoding = utf8,
+  }) {
+    return saveFile(
+      bytes: Uint8List.fromList(encoding.encode(text)),
+      fileName: _resolveName(fileName, '.txt'),
+      directory: directory,
+    );
+  }
+
+  /// Saves a bundled Flutter asset to device storage.
+  ///
+  /// - [assetKey]  : Asset key as declared in `pubspec.yaml`
+  ///                 (e.g. `assets/logo.png`).
+  /// - [fileName]  : Optional. Defaults to the asset's base name.
+  /// - [directory] : Target directory (default: [SaveDirectory.downloads]).
+  /// - [bundle]    : Optional asset bundle override (default: `rootBundle`);
+  ///                 mainly useful in tests.
+  static Future<SaveResult> saveAsset(
+    String assetKey, {
+    String? fileName,
+    SaveDirectory directory = SaveDirectory.downloads,
+    AssetBundle? bundle,
+  }) async {
+    try {
+      final data = await (bundle ?? rootBundle).load(assetKey);
+      if (data.lengthInBytes == 0) {
+        return SaveResult.fail('saveAsset: the asset is empty.');
+      }
+      final bytes = data.buffer.asUint8List(
+        data.offsetInBytes,
+        data.lengthInBytes,
+      );
+      return await _dispatch(
+        bytes: bytes,
+        fileName: _resolveName(fileName ?? p.basename(assetKey), null),
+        directory: directory,
+      );
+    } catch (e) {
+      if (kDebugMode) debugPrint('[flutter_saver] saveAsset error: $e');
+      return SaveResult.fail(e.toString());
+    }
+  }
+
+  /// Returns the host platform's version string (e.g. `Android 14`,
+  /// `iOS 17.2`, `Windows 10+`, or the browser user agent on Web).
+  ///
+  /// Returns `null` when the platform implementation does not provide one.
+  static Future<String?> getPlatformVersion() =>
+      FlutterSaverPlatform.instance.getPlatformVersion();
+
   /// Downloads a file from [link] and saves it to device storage.
   ///
   /// - [link]     : The URL of the remote file.
   /// - [fileName] : Optional. Inferred from URL path or `Content-Type` if
   ///                omitted.
   /// - [directory]: Target directory (default: [SaveDirectory.downloads]).
+  /// - [onProgress]: Optional callback receiving the number of bytes
+  ///                downloaded so far and the total expected size
+  ///                (`-1` when the server does not send a
+  ///                `Content-Length`). On Web it is called once after the
+  ///                download completes.
   ///
   /// Returns a [SaveResult] with the outcome of the operation.
   ///
@@ -131,34 +210,49 @@ class FlutterSaver {
     required String link,
     String? fileName,
     SaveDirectory directory = SaveDirectory.downloads,
+    void Function(int received, int total)? onProgress,
   }) async {
     if (kIsWeb) {
-      final resolvedName = fileName ?? _buildNameFromUrl(link, '');
+      final resolvedName = _resolveName(fileName ?? _buildNameFromUrl(link, ''), null);
       return WebSaver.downloadFile(
         link: link,
         fileName: resolvedName,
         directory: directory,
         corsProxies: webCorsProxies,
+        onProgress: onProgress,
       );
     }
 
-    // Native platforms: plain HTTP fetch then save to disk.
+    // Native platforms: streamed HTTP fetch then save to disk. Streaming
+    // keeps memory flat for big files and lets [onProgress] report as bytes
+    // arrive.
     try {
       // DEVIATION 2: goes through the injectable client, not http.get.
-      final response = await httpClient.get(Uri.parse(link));
+      final request = http.Request('GET', Uri.parse(link));
+      final response = await httpClient.send(request);
+
       if (response.statusCode != 200) {
+        await response.stream.drain<void>();
         return SaveResult.fail(
           'HTTP ${response.statusCode}: failed to download $link',
         );
       }
 
+      final total = response.contentLength ?? -1;
+      final builder = BytesBuilder(copy: false);
+      await for (final chunk in response.stream) {
+        builder.add(chunk);
+        onProgress?.call(builder.length, total);
+      }
+
       final contentType =
           response.headers['content-type']?.split(';').first.trim() ?? '';
 
-      final resolvedName = fileName ?? _buildNameFromUrl(link, contentType);
+      final resolvedName =
+          _resolveName(fileName ?? _buildNameFromUrl(link, contentType), null);
 
       return await _dispatch(
-        bytes: response.bodyBytes,
+        bytes: builder.takeBytes(),
         fileName: resolvedName,
         directory: directory,
       );
@@ -197,45 +291,73 @@ class FlutterSaver {
     }
   }
 
-  /// Returns a file name, generating a random one when [name] is null/empty.
+  /// Returns a sanitized file name, generating a random one when [name] is
+  /// null/empty or nothing usable is left after [sanitizeFileName].
   static String _resolveName(String? name, String? fallbackExt) {
-    if (name != null && name.isNotEmpty) return name;
+    final sanitized = name == null ? '' : sanitizeFileName(name);
+    if (sanitized.isNotEmpty) return sanitized;
     final base = generateRandomFileName();
     return fallbackExt != null ? '$base$fallbackExt' : base;
   }
 
   /// Builds a file name for an [XFile]: prefers [requested], then the XFile's
-  /// own name/path, and finally falls back to a random name with a
-  /// MIME-derived extension (camera photos are often unnamed blobs).
-  static String _resolveXFileName(XFile file, String? requested) {
-    if (requested != null && requested.isNotEmpty) return requested;
+  /// own name/URI basename, and finally falls back to a random name with a
+  /// MIME-derived extension sniffed from the file bytes (camera photos are
+  /// often unnamed blobs).
+  ///
+  /// cross_file 0.4.x carries no MIME metadata, so the sniff uses the first
+  /// bytes of the file.
+  static Future<String> _resolveXFileName(
+    XFile file,
+    String? requested,
+    Uint8List bytes,
+  ) async {
+    if (requested != null && requested.isNotEmpty) {
+      return _resolveName(requested, null);
+    }
 
-    // `file.name` is reliable on Web (real upload name); `file.path` on
-    // native. Accept whichever actually carries an extension.
-    for (final candidate in [file.name, p.basename(file.path)]) {
-      if (candidate.isNotEmpty && p.extension(candidate).isNotEmpty) {
-        return candidate;
+    // `name()` returns the basename (real upload name) on path-backed
+    // implementations. Accept it when it carries an extension.
+    final xName = await file.name();
+    for (final candidate in [xName ?? '', _uriBaseName(file.uri)]) {
+      final sanitized = sanitizeFileName(candidate);
+      if (sanitized.isNotEmpty && p.extension(sanitized).isNotEmpty) {
+        return sanitized;
       }
     }
 
-    final ext = file.mimeType == null
-        ? ''
-        : extensionForMimeType(file.mimeType!);
+    // No usable name — sniff the leading bytes so extension-less blobs still
+    // get a sensible extension.
+    final header = bytes.length > 16 ? Uint8List.sublistView(bytes, 0, 16) : bytes;
+    final mime = lookupMimeType('', headerBytes: header);
+    final ext = mime == null ? '' : extensionForMimeType(mime);
     return ext.isNotEmpty
         ? '${generateRandomFileName()}$ext'
         : generateRandomFileName();
   }
 
+  /// Returns the last path segment of an [XFile.uri] string, percent-decoded.
+  static String _uriBaseName(String uri) {
+    final parsed = Uri.tryParse(uri);
+    final segments = parsed?.pathSegments ?? const <String>[];
+    return segments.isNotEmpty ? segments.last : '';
+  }
+
   /// Builds a file name from the URL path, appending a MIME-derived extension
   /// if the URL itself carries no extension.
+  ///
+  /// The URL segment is percent-decoded by [Uri.pathSegments], so it may
+  /// contain path separators (`.../a%2Fb`) or other unsafe characters; the
+  /// name is sanitized before use.
   static String _buildNameFromUrl(String link, String contentType) {
     final uri = Uri.tryParse(link);
     final segments = uri?.pathSegments ?? [];
     final lastName = segments.isNotEmpty ? segments.last : '';
-    if (lastName.isNotEmpty && p.extension(lastName).isNotEmpty) {
-      return lastName;
+    final sanitized = sanitizeFileName(lastName);
+    if (sanitized.isNotEmpty && p.extension(sanitized).isNotEmpty) {
+      return sanitized;
     }
-    final base = lastName.isNotEmpty ? lastName : generateRandomFileName();
+    final base = sanitized.isNotEmpty ? sanitized : generateRandomFileName();
     final ext = extensionForMimeType(contentType);
     return ext.isNotEmpty ? '$base$ext' : base;
   }
@@ -248,8 +370,8 @@ class FlutterSaver {
 
   /// @visibleForTesting wrapper for [_resolveXFileName].
   @visibleForTesting
-  static String resolveXFileNameForTest(XFile file, String? requested) =>
-      _resolveXFileName(file, requested);
+  static Future<String> resolveXFileNameForTest(XFile file, String? requested) async =>
+      _resolveXFileName(file, requested, await file.readAsBytes());
 
   /// @visibleForTesting wrapper for [_buildNameFromUrl].
   @visibleForTesting

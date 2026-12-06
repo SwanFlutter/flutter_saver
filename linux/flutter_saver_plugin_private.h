@@ -11,3 +11,9 @@
 //
 // The caller is responsible for freeing the return value.
 gchar* flutter_saver_plugin_get_platform_version();
+
+// Resolves a SaveDirectory key (e.g. "downloads", "pictures") to the
+// corresponding XDG user directory, falling back to ~/Downloads.
+//
+// The caller is responsible for freeing the return value.
+gchar* flutter_saver_plugin_resolve_directory(const gchar* directory);
